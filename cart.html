@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Your Cart</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f2f2f2;
+      margin: 0;
+      padding: 20px;
+      color: #333;
+    }
+
+h1 {    
+      text-align: center;
+      color: #222;
+      margin-bottom: 30px;
+    }
+
+    .cart-container {
+      max-width: 800px;
+      margin: auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #eee;
+      padding: 15px 0;
+    }
+
+    .cart-item:last-child {
+      border-bottom: none;
+    }
+
+    .cart-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .cart-info img {
+      width: 70px;
+      height: 70px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: #fafafa;
+    }
+
+    .cart-info h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .cart-actions input[type="number"] {
+      width: 60px;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .cart-actions span {
+      margin-left: 10px;
+      font-weight: bold;
+    }
+
+    .cart-actions button {
+      background-color: #e74c3c;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-left: 10px;
+      transition: background 0.3s;
+    }
+
+    .cart-actions button:hover {
+      background-color: #c0392b;
+    }
+
+    .cart-total {
+      text-align: right;
+      font-size: 20px;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+
+    .checkout-buttons {
+      margin-top: 30px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .continue-btn, .checkout-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 30px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .continue-btn {
+      background-color: #f0f0f0;
+      color: #333;
+    }
+
+    .continue-btn:hover {
+      background-color: #ddd;
+    }
+
+    .checkout-btn {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .checkout-btn:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Your Cart</h1>
+  <div class="cart-container" id="cart-container"></div>
+
+  <!-- Razorpay Script -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+  <script>
+    const productImages = {
+      urjoo: 'img/URJOO_BOTTLE.jpg',
+      colapower: 'img/colapower_bottle.jpg',
+      hydro: 'img/Hydro_bottle.jpg'
+    };
+
+    function loadCart() {
+      return JSON.parse(localStorage.getItem('cartItems')) || [];
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem('cartItems', JSON.stringify(cart));
+    }
+
+    function removeFromCart(id) {
+      let cart = loadCart().filter(item => item.id !== id);
+      saveCart(cart);
+      displayCart();
+    }
+
+    function updateQuantity(id, newQty) {
+      let cart = loadCart();
+      const index = cart.findIndex(item => item.id === id);
+      if (index > -1) {
+        cart[index].quantity = parseInt(newQty);
+        saveCart(cart);
+        displayCart();
+      }
+    }
+
+    function displayCart() {
+      const cart = loadCart();
+      const container = document.getElementById('cart-container');
+      container.innerHTML = '';
+
+      if (cart.length === 0) {
+        container.innerHTML = '<p>Your cart is empty.</p>';
+        return;
+      }
+
+      let total = 0;
+      cart.forEach(item => {
+        total += item.price * item.quantity;
+
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `
+          <div class="cart-info">
+            <img src="${productImages[item.id] || 'default.jpg'}" alt="${item.name}">
+            <h3>${item.name}</h3>
+          </div>
+          <div class="cart-actions">
+            <input type="number" min="1" value="${item.quantity}" onchange="updateQuantity('${item.id}', this.value)" />
+            <span>₹${item.price * item.quantity}</span>
+            <button onclick="removeFromCart('${item.id}')">Remove</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      const totalDiv = document.createElement('div');
+      totalDiv.className = 'cart-total';
+      totalDiv.textContent = `Total: ₹${total}`;
+      container.appendChild(totalDiv);
+
+      const buttonsDiv = document.createElement('div');
+      buttonsDiv.className = 'checkout-buttons';
+      buttonsDiv.innerHTML = `
+        <button class="continue-btn" onclick="window.location.href='health-drinks.html'">Continue Shopping</button>
+        <button class="checkout-btn" onclick="placeOrder()">Place Order</button>
+      `;
+      container.appendChild(buttonsDiv);
+    }
+
+    function placeOrder() {
+      const cart = loadCart();
+      if (cart.length === 0) {
+        alert("Your cart is empty!");
+        return;
+      }
+
+      const totalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100; // in paise
+
+      const options = {
+        key: "YOUR_RAZORPAY_KEY", // 🔑 Replace with your Razorpay key
+        amount: totalAmount,
+        currency: "INR",
+        name: "Health Drinks",
+        description: "Purchase from Cart",
+        image: "img/URJOO_BOTTLE.jpg",
+        handler: function (response) {
+          alert("Payment successful! ID: " + response.razorpay_payment_id);
+          localStorage.removeItem('cartItems');
+          window.location.href = "index.html";
+        },
+        prefill: {
+          name: "",
+          email: "",
+          contact: ""
+        },
+        theme: {
+          color: "#007bff"
+        }
+      };
+
+      const rzp = new Razorpay(options);
+      rzp.open();
+    }
+
+    document.addEventListener('DOMContentLoaded', displayCart);
+  </script>
+</body>
+</html>
